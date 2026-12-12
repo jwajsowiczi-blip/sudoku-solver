@@ -1,0 +1,138 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Sudoku</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+        }
+
+        td {
+            border: 1px solid black;
+            padding: 0;
+        }
+
+        input[type="number"] {
+            width: 40px;
+            height: 40px;
+            text-align: center;
+            border: none;
+            font-size: 18px;
+        }
+
+        input[readonly] {
+            background-color: #e8e8e8;
+            font-weight: bold;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Create Sudoku</h1>
+
+    <label for="size">Grid size:</label>
+    <select id="size" {% if sudoku is defined %}disabled{% endif %}>
+        <option value="4" {% if size is defined and size == 4 %}selected{% endif %}>4 x 4</option>
+        <option value="9" {% if size is not defined or size == 9 %}selected{% endif %}>9 x 9</option>
+        <option value="16" {% if size is defined and size == 16 %}selected{% endif %}>16 x 16</option>
+    </select>
+
+    <form action="/" method="POST">
+        <table id="sudoku-grid"></table>
+
+        <input type="hidden" name="size" id="grid-size">
+
+        {% if sudoku is not defined %}
+            <button type="submit">Solve Sudoku</button>
+        {% endif %}
+    </form>
+
+    {% if solved is defined %}
+        {% if solved %}
+            <h2 class="success">Sudoku solved successfully!</h2>
+        {% else %}
+            <h2 class="error">No solution exists for this Sudoku.</h2>
+        {% endif %}
+
+        <button type="button" onclick="window.location.href='/'">
+            New Sudoku
+        </button>
+    {% endif %}
+
+    <script>
+    const sizeSelect = document.getElementById("size");
+    const grid = document.getElementById("sudoku-grid");
+    const gridSize = document.getElementById("grid-size");
+
+    // Sudoku received from Flask
+    const sudoku = {{ sudoku | tojson if sudoku is defined else 'null' }};
+    const solved = {{ solved | tojson if solved is defined else 'null' }};
+
+    function createGrid() {
+        const size = sudoku ? sudoku.length : parseInt(sizeSelect.value);
+        const boxSize = Math.sqrt(size);
+
+        grid.innerHTML = "";
+        gridSize.value = size;
+
+        for (let row = 0; row < size; row++) {
+            const tr = document.createElement("tr");
+
+            for (let col = 0; col < size; col++) {
+                const td = document.createElement("td");
+                const input = document.createElement("input");
+
+                input.type = "number";
+                input.name = `cell_${row}_${col}`;
+                input.min = 1;
+                input.max = size;
+
+                // Display the Sudoku received from Flask
+                if (sudoku) {
+                    input.value = sudoku[row][col] === 0 ? "" : sudoku[row][col];
+                    input.readOnly = true;
+                }
+
+                // Thicker borders between subgrids
+                if ((col + 1) % boxSize === 0 && col !== size - 1) {
+                    td.style.borderRight = "3px solid black";
+                }
+
+                if ((row + 1) % boxSize === 0 && row !== size - 1) {
+                    td.style.borderBottom = "3px solid black";
+                }
+
+                td.appendChild(input);
+                tr.appendChild(td);
+            }
+
+            grid.appendChild(tr);
+        }
+    }
+
+    sizeSelect.addEventListener("change", createGrid);
+
+    createGrid();
+    </script>
+
+</body>
+</html>
+```
